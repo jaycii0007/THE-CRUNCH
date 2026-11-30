@@ -1,3 +1,5 @@
+import { CustomerThemeSwitch } from '@/components/CustomerThemeSwitch';
+import { useConfirmLogout } from '@/hooks/use-confirm-logout';
 import "./customer-nav.css";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -9,7 +11,7 @@ import { api } from "@/lib/api";
 const NAV_H = 72;
 const GOLD = "#C9A84C";
 const GOLD_DARK = "#B8953A";
-const CREAM = "#F5F0E8";
+const CREAM = "var(--customer-ink, #F5F0E8)";
 const CHARCOAL = "#282823";
 
 interface NavLinkItem {
@@ -263,7 +265,8 @@ export function Navbar({
 }: { isOpen?: boolean; onOpenChange?: (open: boolean) => void } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const confirmLogout = useConfirmLogout();
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 8);
   const [menuOpen, setMenuOpen] = useState(false);
   const latestStore = useRef<StoreStatusSettings | null>(null);
@@ -355,9 +358,7 @@ export function Navbar({
   };
 
   const handleLogout = () => {
-    logout();
-    setOpen(false);
-    navigate("/");
+    void confirmLogout(() => { setOpen(false); navigate("/"); });
   };
 
   const isAuthenticated = !!user;
@@ -427,6 +428,7 @@ export function Navbar({
           </nav>
 
           <div className="nav-right">
+            <CustomerThemeSwitch />
             {isAuthenticated ? (
               <>
                 {user?.username && (

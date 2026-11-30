@@ -38,10 +38,10 @@ const CSS = `
 }
 
 .crunch-page {
-  --crunch-base: #140f0c;
-  --crunch-border: #654336;
-  --crunch-text: #fff4e6;
-  --crunch-muted: #d1beb0;
+  --crunch-base: var(--customer-page, #140f0c);
+  --crunch-border: var(--customer-border, #654336);
+  --crunch-text: var(--customer-ink, #fff4e6);
+  --crunch-muted: var(--customer-muted, #d1beb0);
   --crunch-accent: #e8a63c;
   --crunch-accent-hover: #f3bd62;
   --crunch-accent-pressed: #ca8324;
@@ -198,14 +198,14 @@ const CSS = `
 }
 .crunch-page .crunch-hero__title span { display: block; }
 .crunch-page .crunch-hero__title span:first-child { color: #f7c65a; font-style: italic; transform: skewX(-7deg); text-shadow: 0 3px 0 #7b4615, 0 9px 24px rgba(232, 166, 60, 0.18); }
-.crunch-page .crunch-hero__title span:last-child { color: #fff0cf; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); }
-.crunch-page .crunch-hero__description { max-width: 36rem; color: #e8d9c4; font-size: clamp(0.82rem, 1.08vw, 0.98rem); line-height: 1.55; }
+.crunch-page .crunch-hero__title span:last-child { color: var(--customer-ink, #fff0cf); text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); }
+.crunch-page .crunch-hero__description { max-width: 36rem; color: var(--customer-ink, #e8d9c4); font-size: clamp(0.82rem, 1.08vw, 0.98rem); line-height: 1.55; }
 .crunch-page .crunch-hero__reel {
   width: 100%; height: clamp(160px, min(29vw, 37svh), 356px);
   margin-block: clamp(6px, 1.1vw, 18px) clamp(10px, 1.05vw, 18px);
 }
 .crunch-page .crunch-hero__actions {
-  --metallic-face-top: #30221a;
+  --metallic-face-top: var(--customer-raised, #30221a);
   --metallic-face-base: var(--crunch-base);
   --metallic-label: var(--crunch-text);
 }
@@ -213,7 +213,7 @@ const CSS = `
 .crunch-page .crunch-hero__promises { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin-top: clamp(.75rem, 1.2vw, 1.25rem); padding-inline: .75rem; }
 .crunch-page .crunch-hero__promise {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 38px; padding: 0.45rem 0.9rem;
-  border: 1px solid #97732e; border-radius: var(--crunch-radius-pill); background: #17100a; color: #fff0d4;
+  border: 1px solid #97732e; border-radius: var(--crunch-radius-pill); background: var(--customer-panel, #17100a); color: var(--customer-ink, #fff0d4);
   font-size: clamp(0.7rem, 0.95vw, 0.82rem); font-weight: 600; line-height: 1.25;
 }
 .crunch-page .crunch-hero__promise svg { width: 1.05rem; height: 1.05rem; flex: none; color: #f3c259; stroke-width: 2; }
@@ -911,7 +911,7 @@ function FeedbackModal({ onClose, products, userId }: { onClose: () => void; pro
               <textarea style={{ width: '100%', font: 'inherit', fontSize: 14, color: 'var(--text)', background: 'rgba(245,185,68,0.05)', border: '1px solid rgba(245,185,68,0.15)', borderRadius: 12, padding: '14px 18px', outline: 'none', resize: 'none', minHeight: 100 }} rows={4} maxLength={MAX_FB} value={message} onChange={e => setMessage(e.target.value)} placeholder="What did you like or dislike?" />
               <p style={{ fontSize: 11, textAlign: 'right', marginTop: 2, color: 'var(--muted)' }}>{message.length}/{MAX_FB}</p>
             </div>
-            {status === 'error' && <p role="alert" style={{ fontSize: 12.5, color: '#f87171' }}>{err}</p>}
+            {status === 'error' && <p role="alert" style={{ fontSize: 12.5, color: 'var(--customer-danger, #f87171)' }}>{err}</p>}
             <motion.button style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, padding: 12, opacity: can ? 1 : .45, cursor: can ? 'pointer' : 'not-allowed', background: 'var(--gold-gradient)', color: '#1A1208', border: 'none', borderRadius: 12, fontWeight: 600, fontSize: 14, boxShadow: '0 4px 16px rgba(245,185,66,0.3)' }} onClick={submit} disabled={!can || status === 'sending'} whileTap={{ scale: 0.98 }}>
               <Send size={14} />{status === 'sending' ? 'Sending…' : 'Send feedback'}
             </motion.button>

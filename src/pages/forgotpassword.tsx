@@ -37,10 +37,10 @@ function getReturnDestination(location: ReturnType<typeof useLocation>): string 
 
 /* ─── tokens (matches login.tsx) ─────────────────────────────────────── */
 const Y = "#F5C518";
-const SURFACE = "rgba(16,10,3,0.82)";
-const PANEL = "rgba(22,14,5,0.90)";
+const SURFACE = "var(--customer-panel, rgba(16,10,3,0.82))";
+const PANEL = "var(--customer-panel, rgba(22,14,5,0.90))";
 const BORDER = "rgba(245,197,24,0.12)";
-const TEXT_MUTED = "rgba(255,255,255,0.45)";
+const TEXT_MUTED = "var(--customer-muted, rgba(255,255,255,0.45))";
 
 type Step = "email" | "code" | "newpassword" | "done";
 
@@ -114,7 +114,7 @@ function TextInput({
         placeholder={placeholder} autoComplete={autoComplete}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{
-          width: "100%", border: "none", background: "transparent", color: "#fff",
+          width: "100%", border: "none", background: "transparent", color: "var(--customer-ink, #fff)",
           padding: icon ? "13px 42px 13px 42px" : rightSlot ? "13px 42px 13px 14px" : "13px 14px",
           fontSize: 14, fontFamily: "'Poppins', sans-serif", outline: "none", boxSizing: "border-box",
         }}
@@ -363,7 +363,7 @@ export default function ForgotPassword() {
       <div style={{
         minHeight: "100vh", display: "grid", placeItems: "center",
         padding: "24px 16px", fontFamily: "'Poppins', sans-serif",
-        background: "radial-gradient(ellipse at 20% 10%, rgba(245,197,24,0.05), transparent 40%), radial-gradient(ellipse at 80% 90%, rgba(245,197,24,0.03), transparent 40%), linear-gradient(135deg, #0a0600 0%, #060402 55%, #0c0802 100%)",
+        background: "radial-gradient(ellipse at 20% 10%, rgba(245,197,24,0.05), transparent 40%), radial-gradient(ellipse at 80% 90%, rgba(245,197,24,0.03), transparent 40%), linear-gradient(135deg, var(--customer-page, #0a0600) 0%, var(--customer-page, #060402) 55%, var(--customer-panel, #0c0802) 100%)",
         position: "relative",
       }}>
         <Orbs />
@@ -419,7 +419,7 @@ export default function ForgotPassword() {
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <h1 style={{ margin: "0 0 6px", color: "#fff", fontSize: "clamp(20px, 2.2vw, 28px)", lineHeight: 1.15, fontWeight: 800, fontFamily: "'Poppins', sans-serif", whiteSpace: "pre-line" }}>
+                  <h1 style={{ margin: "0 0 6px", color: "var(--customer-ink, #fff)", fontSize: "clamp(20px, 2.2vw, 28px)", lineHeight: 1.15, fontWeight: 800, fontFamily: "'Poppins', sans-serif", whiteSpace: "pre-line" }}>
                     {left.heading}
                   </h1>
                   <p style={{ margin: 0, color: "rgba(255,255,255,0.5)", fontSize: 12, lineHeight: 1.75, fontFamily: "'Poppins', sans-serif" }}>
@@ -467,7 +467,7 @@ export default function ForgotPassword() {
 
                     <div style={{ marginTop: 14, marginBottom: 24 }}>
                       <p style={{ margin: "0 0 4px", fontSize: 10, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: Y, fontFamily: "'Poppins', sans-serif" }}>Step 1 of 3</p>
-                      <h2 style={{ margin: "0 0 8px", color: "#fff", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>Enter your email</h2>
+                      <h2 style={{ margin: "0 0 8px", color: "var(--customer-ink, #fff)", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>Enter your email</h2>
                       <p style={{ margin: 0, color: TEXT_MUTED, fontSize: 13, lineHeight: 1.7, fontFamily: "'Poppins', sans-serif" }}>
                         We'll send a 6-digit reset code straight to your inbox.
                       </p>
@@ -506,9 +506,9 @@ export default function ForgotPassword() {
 
                     <div style={{ marginTop: 14, marginBottom: 20 }}>
                       <p style={{ margin: "0 0 4px", fontSize: 10, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: Y, fontFamily: "'Poppins', sans-serif" }}>Step 2 of 3</p>
-                      <h2 style={{ margin: "0 0 8px", color: "#fff", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>Check your inbox</h2>
+                      <h2 style={{ margin: "0 0 8px", color: "var(--customer-ink, #fff)", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>Check your inbox</h2>
                       <p style={{ margin: 0, color: TEXT_MUTED, fontSize: 13, lineHeight: 1.7, fontFamily: "'Poppins', sans-serif" }}>
-                        Code sent to <strong style={{ color: "#fff" }}>{email}</strong>. Expires in 10 minutes.
+                        Code sent to <strong style={{ color: "var(--customer-ink, #fff)" }}>{email}</strong>. Expires in 10 minutes.
                       </p>
                     </div>
 
@@ -569,7 +569,7 @@ export default function ForgotPassword() {
 
                     <div style={{ marginTop: 14, marginBottom: 20 }}>
                       <p style={{ margin: "0 0 4px", fontSize: 10, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: Y, fontFamily: "'Poppins', sans-serif" }}>Step 3 of 3</p>
-                      <h2 style={{ margin: "0 0 8px", color: "#fff", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>New password</h2>
+                      <h2 style={{ margin: "0 0 8px", color: "var(--customer-ink, #fff)", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif", lineHeight: 1.1 }}>New password</h2>
                       <p style={{ margin: 0, color: TEXT_MUTED, fontSize: 13, lineHeight: 1.7, fontFamily: "'Poppins', sans-serif" }}>
                         Choose something strong — minimum 8 characters.
                       </p>
@@ -609,7 +609,7 @@ export default function ForgotPassword() {
                     </motion.div>
 
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                      <h2 style={{ margin: "0 0 10px", color: "#fff", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif" }}>Password reset!</h2>
+                      <h2 style={{ margin: "0 0 10px", color: "var(--customer-ink, #fff)", fontSize: 26, fontWeight: 800, fontFamily: "'Poppins', sans-serif" }}>Password reset!</h2>
                       <p style={{ margin: 0, color: TEXT_MUTED, fontSize: 13, lineHeight: 1.75, fontFamily: "'Poppins', sans-serif", maxWidth: 280 }}>
                         Your password has been updated. You can now sign in with your new credentials.
                       </p>

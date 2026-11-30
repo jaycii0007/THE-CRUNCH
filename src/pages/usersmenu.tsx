@@ -1,3 +1,7 @@
+import { CustomerThemeSwitch } from '@/components/CustomerThemeSwitch';
+import { useConfirmLogout } from '@/hooks/use-confirm-logout';
+import { addressLabels, addressErrors, formatAddress, loadAddress } from "@/lib/deliveryAddress";
+import type { AddressParts } from "@/lib/deliveryAddress";
 import { IncludedSelectionModal, IncludedChoices, hasIncludedChoices, includedKey, type IncludedChoice, type IncludedConfig } from "@/components/included-menu-selections";
 import "../components/customer-nav.css";
 import "./usersmenu.css";
@@ -43,19 +47,19 @@ import { ProductImage } from "@/components/ProductImage";
 // ── Design tokens (match the landing page: warm black, brand yellow, brand red) ──
 // Yellow is the brand/action colour. Green/red/amber are used ONLY for status.
 const C = {
-  bg: "#140f0c",
-  surface: "#211914",
-  surfaceAlt: "#30251e",
-  border: "rgba(255,255,255,0.09)",
-  borderStrong: "rgba(255,255,255,0.20)",
-  text: "#fff4e6",
-  muted: "#d1beb0",
-  faint: "#b09e90",
-  primary: "#ecc17f",
-  onPrimary: "#1a1200",
+  bg: "var(--customer-page, #140f0c)",
+  surface: "var(--customer-panel, #211914)",
+  surfaceAlt: "var(--customer-raised, #30251e)",
+  border: "var(--customer-border, rgba(255,255,255,0.09))",
+  borderStrong: "var(--customer-border, rgba(255,255,255,0.20))",
+  text: "var(--customer-ink, #fff4e6)",
+  muted: "var(--customer-muted, #d1beb0)",
+  faint: "var(--customer-muted, #b09e90)",
+  primary: "var(--customer-gold-text, #ecc17f)",
+  onPrimary: "var(--customer-on-accent, #1a1200)",
   red: "#dc0000",
-  success: "#4ade80",
-  danger: "#f87171",
+  success: "var(--customer-success, #4ade80)",
+  danger: "var(--customer-danger, #f87171)",
   warning: "#fbbf24",
 };
 const FONT = "'Poppins', sans-serif";
@@ -551,7 +555,7 @@ const Icon = ({
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
 const BTN: Record<BtnVariant, CSSProperties> = {
   primary: {
-    background: "linear-gradient(165deg,#382a20,#1b1511)",
+    background: "linear-gradient(165deg,var(--customer-raised, #382a20),var(--customer-panel, #1b1511))",
     color: C.text,
     border: "1px solid #906f50",
   },
@@ -1621,10 +1625,13 @@ function DeliveryRequestForm({ onClose, onSubmit, busy, profile, error, cart, bi
   sauces: { id: number; name: string }[];
 }) {
   const [details, setDetails] = useState({ recipientName: profile.username, recipientPhone: profile.phoneNumber, deliveryAddress: profile.deliveryAddress, deliveryInstructions: '', preferredCourier: 'Grab' });
+  const [addressParts, setAddressParts] = useState<AddressParts>(() => loadAddress(profile.deliveryAddress));
+  const [addressTouched, setAddressTouched] = useState(false);
+  const addressMessages = addressErrors(addressParts, true);
   const close = () => { if (!busy) onClose(); };
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   return <Modal onClose={close} width={980} ariaLabel="Request delivery">
-    <form className="delivery-checkout" aria-labelledby="delivery-checkout-title" aria-busy={busy} onSubmit={e => { e.preventDefault(); if (!busy && cart.length) void onSubmit(details); }}>
+    <form className="delivery-checkout" aria-labelledby="delivery-checkout-title" aria-busy={busy} onSubmit={e => { e.preventDefault(); setAddressTouched(true); if (!busy && cart.length && !addressMessages.length) void onSubmit({ ...details, deliveryAddress: formatAddress(addressParts) }); }}>
       <header className="delivery-checkout-header">
         <span className="delivery-checkout-symbol"><Icon d={D.bag} size={23} /></span>
         <div><p className="delivery-checkout-eyebrow">DELIVERY CHECKOUT</p><h2 id="delivery-checkout-title">Request delivery</h2><p>Good food, delivered your way.</p></div>
@@ -1634,13 +1641,18 @@ function DeliveryRequestForm({ onClose, onSubmit, busy, profile, error, cart, bi
           <h3 id="delivery-information-title">Delivery information</h3>
           <p className="delivery-checkout-caption">Check your details. Changes here apply to this order only.</p>
           <div className="delivery-checkout-fields">
-            {([['recipientName', 'Recipient name', 150], ['recipientPhone', 'Contact number', 40], ['deliveryAddress', 'Complete delivery address', 1000], ['deliveryInstructions', 'Delivery instructions (optional)', 1000]] as const).map(([key, label, max]) => <label key={key} className={`delivery-checkout-field ${key === 'recipientName' || key === 'recipientPhone' ? '' : 'delivery-checkout-field-wide'}`}>
+            {([['recipientName', 'Recipient name', 150], ['recipientPhone', 'Contact number', 40], ['deliveryInstructions', 'Delivery instructions (optional)', 1000]] as const).map(([key, label, max]) => <label key={key} className={`delivery-checkout-field ${key === 'recipientName' || key === 'recipientPhone' ? '' : 'delivery-checkout-field-wide'}`}>
               <span>{key === 'recipientPhone' && <Icon d={D.phone} size={14} />}{label}</span>
-              {key === 'deliveryAddress' || key === 'deliveryInstructions'
-                ? <textarea rows={key === 'deliveryAddress' ? 3 : 2} required={key !== 'deliveryInstructions'} maxLength={max} value={details[key]} autoComplete={key === 'deliveryAddress' ? 'street-address' : 'off'} onChange={e => setDetails({ ...details, [key]: e.target.value })} />
+              {key === 'deliveryInstructions'
+                ? <textarea rows={2} required={key !== 'deliveryInstructions'} maxLength={max} value={details[key]} autoComplete="off" onChange={e => setDetails({ ...details, [key]: e.target.value })} />
                 : <input type={key === 'recipientPhone' ? 'tel' : 'text'} autoComplete={key === 'recipientPhone' ? 'tel' : 'name'} required maxLength={max} value={details[key]} onChange={e => setDetails({ ...details, [key]: e.target.value })} />}
             </label>)}
           </div>
+          {profile.deliveryAddress && !loadAddress(profile.deliveryAddress).some(Boolean) && <p className="delivery-checkout-caption">Saved address: {profile.deliveryAddress}. Enter all four fields to use it for this delivery.</p>}
+          <div className="delivery-checkout-fields">
+            {addressLabels.map((label, index) => <label key={label} className="delivery-checkout-field"><span>{label}</span><input required maxLength={1000} value={addressParts[index]} onChange={e => { const next: AddressParts = [...addressParts]; next[index] = e.target.value; setAddressParts(next); setAddressTouched(true); }} /></label>)}
+          </div>
+          {addressTouched && addressMessages.map(message => <p key={message} role="alert">{message}</p>)}
           <fieldset className="delivery-checkout-couriers">
             <legend>Preferred courier</legend>
             <div className="delivery-checkout-courier-options">
@@ -2350,7 +2362,8 @@ export default function Delicacy() {
   const navigate = useNavigate();
   const { width, isNarrowPhone } = useViewport();
   const isNarrow = width < 900;
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser } = useAuth();
+  const confirmLogout = useConfirmLogout();
   const customerUserId = user ? Number(user.userId) : 0;
   const customerName = user?.username ?? "The Crunch Customer";
   const customerEmail = user?.email ?? "";
@@ -3211,7 +3224,7 @@ export default function Delicacy() {
             right: 0,
             zIndex: 100,
             boxSizing: "border-box",
-            background: scrolled ? "rgba(20,15,12,0.97)" : "rgba(20,15,12,0.85)",
+            background: scrolled ? "var(--customer-panel, rgba(20,15,12,0.97))" : "var(--customer-panel, rgba(20,15,12,0.85))",
             backdropFilter: "blur(16px)",
             borderBottom: `1px solid ${C.border}`,
             transition: "background .3s",
@@ -3259,6 +3272,7 @@ export default function Delicacy() {
             {!isNarrow && navLinks}
 
             <div className="menu-nav-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <CustomerThemeSwitch />
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
@@ -3378,8 +3392,7 @@ export default function Delicacy() {
                   <Button
                     small
                     onClick={() => {
-                      logout();
-                      navigate("/");
+                      void confirmLogout(() => navigate("/"));
                     }}
                   >
                     Log out

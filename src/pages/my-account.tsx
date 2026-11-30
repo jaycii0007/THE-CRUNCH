@@ -1,3 +1,5 @@
+import { addressLabels, emptyAddress, formatAddress, addressErrors, loadAddress, rememberAddress, validPhone, profileChanged } from "@/lib/deliveryAddress";
+import type { AddressParts } from "@/lib/deliveryAddress";
 import "./my-account.css";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Save, UserRound } from "lucide-react";
@@ -93,7 +95,8 @@ export default function MyAccount() {
   const { user, updateUser } = useAuth();
   const [account, setAccount] = useState<OwnAccount | null>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [addressParts, setAddressParts] = useState<AddressParts>(emptyAddress);
+  const [addressEdited, setAddressEdited] = useState(false);
   const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -112,7 +115,8 @@ export default function MyAccount() {
       const data = await api.get<OwnAccount>("/users/me");
       setAccount(data);
       setPhoneNumber(data.phoneNumber || '');
-      setDeliveryAddress(data.deliveryAddress || '');
+      setAddressParts(loadAddress(data.deliveryAddress || ''));
+      setAddressEdited(false);
       setUsername(data.username);
       updateUser({ username: data.username, email: data.email, role: data.role });
     } catch (error) {
@@ -126,8 +130,15 @@ export default function MyAccount() {
     void loadAccount();
   }, [loadAccount]);
 
+  const deliveryAddress = addressEdited ? formatAddress(addressParts) : (account?.deliveryAddress || '');
+  const addressMessages = addressErrors(addressParts);
+  const phoneInvalid = isCustomer && !validPhone(phoneNumber);
+  const profileValid = username.trim().length >= 2 && username.trim().length <= 100 && (!isCustomer || (!phoneInvalid && !addressMessages.length));
+  const dirty = !!account && profileChanged(username, phoneNumber, deliveryAddress, account, isCustomer);
+
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault();
+    if (!profileValid || !dirty || profileBusy) return;
     const cleanUsername = username.trim();
     if (cleanUsername.length < 2 || cleanUsername.length > 100) {
       setProfileNotice({ tone: "error", text: "Display name must be between 2 and 100 characters." });
@@ -137,6 +148,10 @@ export default function MyAccount() {
     setProfileNotice(null);
     try {
       const saved = await api.put<OwnAccount>("/users/me", { username: cleanUsername, ...(isCustomer ? {phoneNumber,deliveryAddress} : {}) });
+      if (isCustomer) rememberAddress(addressParts, saved.deliveryAddress || "");
+      setPhoneNumber(saved.phoneNumber || "");
+      setAddressParts(loadAddress(saved.deliveryAddress || ""));
+      setAddressEdited(false);
       setAccount(saved);
       setUsername(saved.username);
       updateUser({ username: saved.username, email: saved.email, role: saved.role });
@@ -304,7 +319,13 @@ export default function MyAccount() {
                 </label>
                 {isCustomer && <>
                   <label className="block text-sm text-stone-200">Phone number (required only for Delivery)<input className="mt-2 block w-full rounded-xl border border-white/10 bg-[#1b1717] p-3" value={phoneNumber} maxLength={40} onChange={e => setPhoneNumber(e.target.value)} autoComplete="tel" /></label>
-                  <label className="block text-sm text-stone-200">Complete delivery address<input className="mt-2 block w-full rounded-xl border border-white/10 bg-[#1b1717] p-3" value={deliveryAddress} maxLength={1000} onChange={e => setDeliveryAddress(e.target.value)} autoComplete="street-address" /></label>
+                  <p className="text-sm text-stone-400">Delivery address (optional for Pickup). Complete all four fields to replace your saved address.</p>
+                  {account.deliveryAddress && !loadAddress(account.deliveryAddress).some(Boolean) && <p className="text-sm text-stone-300">Saved address (preserved until replaced): {account.deliveryAddress}</p>}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {addressLabels.map((label, index) => <label key={label} className="block min-w-0 text-sm text-stone-200">{label}<input className="mt-2 block w-full rounded-xl border border-white/10 bg-[#1b1717] p-3" value={addressParts[index]} maxLength={1000} onChange={e => { const next: AddressParts = [...addressParts]; next[index] = e.target.value; setAddressParts(next); setAddressEdited(true); }} /></label>)}
+                  </div>
+                  {addressMessages.map(message => <p key={message} role="alert" className="text-sm text-red-400">{message}</p>)}
+                  {phoneInvalid && <p role="alert" className="text-sm text-red-400">Enter a valid phone number with 7?15 digits, or leave it blank for Pickup.</p>}
                 </>}
                 <div className={isCustomer ? "grid gap-5" : "grid gap-5 sm:grid-cols-2"}>
                   <label className="block">
@@ -321,8 +342,8 @@ export default function MyAccount() {
               </div>
               {profileNotice && <p role="status" className={`mt-5 text-sm ${profileNotice.tone === "success" ? (isCustomer ? "text-emerald-400" : "text-emerald-700") : (isCustomer ? "text-red-400" : "text-red-600")}`}>{profileNotice.text}</p>}
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button type="button" disabled={profileBusy} onClick={() => { setUsername(account.username); setProfileNotice(null); }} className={isCustomer ? "rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-stone-300 transition hover:border-white/20 hover:bg-white/[0.05] disabled:opacity-50" : "account-action rounded-xl border px-4 py-2.5 text-sm font-semibold text-[#394438] hover:bg-slate-50 disabled:opacity-50"}>Cancel</button>
-                <button type="submit" disabled={profileBusy || username.trim() === account.username} className={isCustomer ? "inline-flex items-center justify-center gap-2 rounded-xl bg-[#f7c948] px-4 py-2.5 text-sm font-bold text-[#1a1200] transition hover:bg-[#ffd969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7c948] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121010] disabled:cursor-not-allowed disabled:opacity-40" : "inline-flex items-center justify-center gap-2 rounded-xl account-action account-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"}>
+                <button type="button" disabled={profileBusy} onClick={() => { setUsername(account.username); setPhoneNumber(account.phoneNumber || ""); setAddressParts(loadAddress(account.deliveryAddress || "")); setAddressEdited(false); setProfileNotice(null); }} className={isCustomer ? "rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-stone-300 transition hover:border-white/20 hover:bg-white/[0.05] disabled:opacity-50" : "account-action rounded-xl border px-4 py-2.5 text-sm font-semibold text-[#394438] hover:bg-slate-50 disabled:opacity-50"}>Cancel</button>
+                <button type="submit" disabled={profileBusy || !dirty || !profileValid} className={isCustomer ? "inline-flex items-center justify-center gap-2 rounded-xl bg-[#f7c948] px-4 py-2.5 text-sm font-bold text-[#1a1200] transition hover:bg-[#ffd969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7c948] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121010] disabled:cursor-not-allowed disabled:opacity-40" : "inline-flex items-center justify-center gap-2 rounded-xl account-action account-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"}>
                   <Save className="h-4 w-4" />{profileBusy ? "Saving…" : "Save changes"}
                 </button>
               </div>

@@ -1,3 +1,4 @@
+import { useConfirmLogout } from '@/hooks/use-confirm-logout';
 import { useEffect, useMemo, useState, type ElementType } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -195,7 +196,8 @@ function useRestaurantName() {
 
 export function Sidebar() {
   const navigate = useNavigate();
-  const { user, logout, isOnline } = useAuth();
+  const { user, isOnline } = useAuth();
+  const confirmLogout = useConfirmLogout();
   const reduceMotion = useReducedMotion();
 
   const role = normalizeRole(
@@ -238,8 +240,7 @@ export function Sidebar() {
   }, [staffRole]);
 
   const handleLogout = () => {
-    logout();
-    navigate("/");
+    void confirmLogout(() => navigate("/"));
   };
 
   if (!staffRole || !user) return null;

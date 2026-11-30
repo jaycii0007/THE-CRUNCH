@@ -32,6 +32,7 @@ interface NotificationContextValue {
 }
 
 interface ConfirmOptions {
+  required?: boolean;
   title?: string;
   message: ReactNode;
   confirmLabel?: string;
@@ -267,6 +268,18 @@ function ConfirmDialog({
         }}
       >
         <motion.div
+          className="crunch-confirm-dialog"
+          role="alertdialog" aria-modal="true" aria-label={state.title || "Confirm"}
+          onKeyDown={event => {
+            if (!state.required) return;
+            if (event.key === 'Escape') { event.stopPropagation(); onResponse(false); }
+            if (event.key === 'Tab') {
+              const buttons = event.currentTarget.querySelectorAll('button');
+              const first = buttons[0], last = buttons[buttons.length - 1];
+              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+            }
+          }}
           initial={{ opacity: 0, y: 16, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 10, scale: 0.98 }}
@@ -315,6 +328,7 @@ function ConfirmDialog({
             }}
           >
             <button
+              autoFocus={state.required}
               onClick={() => onResponse(false)}
               style={{
                 padding: "10px 18px",
@@ -436,7 +450,7 @@ export function NotificationProvider({
   const clearAll = useCallback(() => setNotifications([]), []);
 
   const confirm = useCallback((opts: ConfirmOptions) => {
-    if (!settings.enableConfirmDialogs) {
+    if (!settings.enableConfirmDialogs && !opts.required) {
       const fallbackMessage =
         typeof opts.message === "string" || typeof opts.message === "number"
           ? String(opts.message)

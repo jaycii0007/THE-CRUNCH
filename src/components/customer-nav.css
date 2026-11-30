@@ -23,6 +23,7 @@
 }
 .customer-nav-link:is([aria-current="page"], :focus-visible) { color: #fff4e6; }
 .customer-nav-link:is([aria-current="page"], :focus-visible) > span::after { transform: scaleX(1); }
+body[data-customer-theme="light"] .customer-nav-link { color: var(--customer-ink); }
 @media (hover: hover) {
   .customer-nav-link:hover { color: #fff4e6; }
   .customer-nav-link:hover > span::after { transform: scaleX(1); }

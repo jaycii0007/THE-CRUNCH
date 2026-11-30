@@ -32,14 +32,14 @@ const FONT_FAMILY = "'Poppins', sans-serif";
 const COLORS = {
   gold: "#f5c842",
   goldHover: "#ffd966",
-  pageBackground: "#090807",
-  cardBackground: "#12100d",
-  inputBackground: "rgba(255, 255, 255, 0.04)",
-  borderLine: "rgba(255, 255, 255, 0.08)",
-  textMain: "#f6f4ee",
-  textMuted: "rgba(246, 244, 238, 0.5)",
-  errorRed: "#f87171",
-  successGreen: "#4ade80",
+  pageBackground: "var(--customer-page, #090807)",
+  cardBackground: "var(--customer-panel, #12100d)",
+  inputBackground: "var(--customer-raised, rgba(255, 255, 255, 0.04))",
+  borderLine: "var(--customer-border, rgba(255, 255, 255, 0.08))",
+  textMain: "var(--customer-ink, #f6f4ee)",
+  textMuted: "var(--customer-muted, rgba(246, 244, 238, 0.5))",
+  errorRed: "var(--customer-danger, #f87171)",
+  successGreen: "var(--customer-success, #4ade80)",
 };
 
 // ── Simple Responsive Screen Hook ──────────────────────────────────────────
@@ -336,7 +336,7 @@ export default function Login() {
         {/* ── Left Side: Brand Panel ───────────────────────────────────────── */}
         <div
           style={{
-            backgroundColor: "#0d0b09",
+            backgroundColor: "var(--customer-page, #0d0b09)",
             borderRight: isMobileScreen ? "none" : `1px solid ${COLORS.borderLine}`,
             borderBottom: isMobileScreen ? `1px solid ${COLORS.borderLine}` : "none",
             padding: isMobileScreen ? "24px 20px 20px" : "32px 28px",
@@ -374,7 +374,7 @@ export default function Login() {
               borderRadius: 16,
               overflow: "hidden",
               aspectRatio: isMobileScreen ? "16/9" : "4/3",
-              backgroundColor: "#161310",
+              backgroundColor: "var(--customer-panel, #161310)",
               margin: "12px 0 20px",
             }}
           >
