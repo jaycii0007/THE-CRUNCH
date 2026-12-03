@@ -100,6 +100,21 @@ const savedChange = permissions.normalizePermissionsMap({
   cashier: { salesReports: false },
   administrator: { overview: false, settings: false },
 });
+for (const enabled of [false, true]) {
+  const response = { inventory_manager: { orders: enabled } };
+  const afterSave = permissions.normalizePermissionsMap(response);
+  const afterReload = permissions.normalizePermissionsMap(
+    JSON.parse(JSON.stringify(afterSave)),
+  );
+  assert.equal(afterSave.inventory_manager.orders, enabled);
+  assert.equal(afterReload.inventory_manager.orders, enabled);
+  permissions.cachePermissions(afterReload);
+  assert.equal(permissions.hasPagePermission(
+    "inventory_manager", "orders", permissions.readCachedPermissions(),
+  ), enabled);
+  assert.deepEqual(JSON.parse(JSON.stringify(afterReload.administrator)), expected.administrator);
+  assert.deepEqual(JSON.parse(JSON.stringify(afterReload.cashier)), expected.cashier);
+}
 assert.equal(savedChange.cashier.salesReports, false);
 assert.equal(
   permissions.hasPagePermission("cashier", "salesReports", savedChange),
@@ -130,7 +145,7 @@ assert.match(sidebarSource, /SIDEBAR_ITEMS\.filter/);
 assert.match(sidebarSource, /hasPagePermission\(staffRole/);
 assert.match(appSource, /hasPagePermission\(userRole/);
 assert.match(appSource, /permissionsReady/);
-assert.match(settingsSource, /api\.get<Record<string, unknown>>\("\/settings\/permissions"\)/);
+assert.match(settingsSource, /api\s*\.get<Record<string, unknown>>\("\/settings\/permissions"\)/);
 assert.match(settingsSource, /const pages = Array\.from/);
 
 console.log("Frontend permission policy and navigation regression tests passed");

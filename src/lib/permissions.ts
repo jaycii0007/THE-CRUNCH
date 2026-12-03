@@ -77,7 +77,7 @@ export const DEFAULT_PERMISSIONS: PermissionsMap = {
 const REQUIRED_PERMISSIONS: Record<NonNullRole, PermissionKey[]> = {
   administrator: [...PERMISSION_KEYS],
   cashier: ["overview", "orders"],
-  inventory_manager: ["orders"],
+  inventory_manager: [],
 };
 
 /* -------------------------------------------------------------------------- */

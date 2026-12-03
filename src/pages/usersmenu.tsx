@@ -1591,25 +1591,56 @@ interface DeliveryQuote {
   fee: number | null; revision: number; expiresAt: string | null; locked: boolean;
   subtotal: number; discount: number; tax: number; serviceCharge: number;
 }
+function useTestingPaymentConfirmation() {
+  const [resolveConfirmation, setResolveConfirmation] = useState<((accepted: boolean) => void) | null>(null);
+  const confirm = async () => {
+    const mode = await api.get<{ simulated: boolean }>("/paymongo/mode");
+    if (!mode.simulated) return true;
+    return new Promise<boolean>(resolve => setResolveConfirmation(() => resolve));
+  };
+  const finish = (accepted: boolean) => {
+    resolveConfirmation?.(accepted);
+    setResolveConfirmation(null);
+  };
+  const modal = resolveConfirmation ? <Modal onClose={() => finish(false)} width={480} ariaLabel="PayMongo Temporarily Disabled">
+    <h2>PayMongo Temporarily Disabled</h2>
+    <p style={{ color: C.muted, lineHeight: 1.7, margin: "16px 0 24px" }}>PayMongo is temporarily disabled due to new business registration and permit requirements. For testing purposes, you may continue using our simulated payment process. No actual payment will be charged.</p>
+    <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+      <Button onClick={() => finish(false)}>Cancel</Button>
+      <Button variant="primary" onClick={() => finish(true)}>Continue</Button>
+    </div>
+  </Modal> : null;
+  return { confirm, modal };
+}
 function DeliveryPayment({ order, onRefresh }: { order: CustomerOrder; onRefresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const quote = order.delivery!;
+  const testingPayment = useTestingPaymentConfirmation();
+  const [testingSession, setTestingSession] = useState<string | null>(null);
   const pay = async () => {
     if (busy) return;
     setBusy(true); setError('');
     try {
-      const result = await api.post<{ checkoutUrl?: string; orderId?: number }>('/paymongo/create-checkout', { deliveryOrderId: order.id, quoteRevision: quote.revision });
-      if (result.checkoutUrl) window.location.href = result.checkoutUrl;
+      if (testingSession) {
+        await api.get(`/paymongo/verify/${testingSession}`);
+        await onRefresh();
+        return;
+      }
+      if (!await testingPayment.confirm()) return;
+      const result = await api.post<{ checkoutUrl?: string; orderId?: number; simulated?: boolean; checkoutSessionId: string }>('/paymongo/create-checkout', { deliveryOrderId: order.id, quoteRevision: quote.revision });
+      if (result.simulated) setTestingSession(result.checkoutSessionId);
+      else if (result.checkoutUrl) window.location.href = result.checkoutUrl;
       else await onRefresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to open payment'); }
     finally { setBusy(false); }
   };
   return <div className="customer-order-next-action">
+    {testingPayment.modal}
     {quote.fee == null ? <p>We are checking your delivery fee with your selected courier. We will show your quotation here when it is ready. No payment is due yet.</p> : <>
       <p>Review your payment summary before continuing.</p>
       <p>Quote valid until {quote.expiresAt ? formatInSettingsTimezone(quote.expiresAt, undefined, DATE_FORMAT) : 'Not provided'}</p>
-      <Button onClick={pay} disabled={busy}>{busy ? 'Checking...' : quote.locked ? 'Continue / Check Payment' : 'Review Total & Pay'}</Button>
+      <Button onClick={pay} disabled={busy}>{busy ? 'Checking...' : testingSession ? 'Check Payment' : quote.locked ? 'Continue / Check Payment' : 'Review Total & Pay'}</Button>
     </>}
     {error && <p role="alert">{error}</p>}
   </div>;
@@ -2049,7 +2080,7 @@ function CartDrawer({
     : paymentSession?.paid
       ? ["Place order", onPlaceOrder]
       : paymentSession
-        ? ["Check payment status", paymentSession.checkoutSessionId ? onVerifyPayment : onSendPayment]
+        ? ["Check Payment", paymentSession.checkoutSessionId ? onVerifyPayment : onSendPayment]
         : ["Pay Online", onRequestDelivery];
   const note = (color: string, text: string) => (
     <p style={{ fontSize: 12.5, color, lineHeight: 1.6, margin: "0 0 12px" }}>
@@ -2998,6 +3029,7 @@ export default function Delicacy() {
     );
   };
 
+  const testingPayment = useTestingPaymentConfirmation();
   const handleSendPayment = async () => {
     if (isSubmitting || !cart.length) return;
     if (!canOrder()) {
@@ -3007,12 +3039,14 @@ export default function Delicacy() {
     setIsSubmitting(true);
     setPaymentMessage(null);
     try {
+      if (!await testingPayment.confirm()) return;
       const existingPending = readPendingPayMongoCheckout(customerUserId);
       const currentFingerprint = cartPaymentFingerprint(cart);
       if (
         existingPending?.checkoutSessionId &&
         existingPending.checkoutUrl &&
-        cartPaymentFingerprint(existingPending.cart) === currentFingerprint
+        cartPaymentFingerprint(existingPending.cart) === currentFingerprint &&
+        !(await api.get<{ simulated: boolean }>("/paymongo/mode")).simulated
       ) {
         window.location.href = existingPending.checkoutUrl;
         return;
@@ -3042,6 +3076,7 @@ export default function Delicacy() {
         checkoutSessionId: string;
         checkoutUrl: string | null;
         status: string;
+        simulated?: boolean;
         paid?: boolean;
         paymentReference?: string | null;
       }>("/paymongo/create-checkout", {
@@ -3066,6 +3101,10 @@ export default function Delicacy() {
         paid: false,
         paymentReference: d.paymentReference ?? null,
       });
+      if (d.simulated) {
+        setPaymentMessage("Simulated payment ready. Click Check Payment to continue. No actual payment will be charged.");
+        return;
+      }
       if (!d.checkoutUrl)
         throw new Error(
           "The payment checkout link was not returned. Please try again.",
@@ -3626,6 +3665,7 @@ export default function Delicacy() {
         </motion.main>
 
         {/* ── Overlays ── */}
+        {testingPayment.modal}
         {includedTarget && <div className="customer-included-selections"><IncludedSelectionModal name={includedTarget.name} config={includedTarget.customizations}
           requireFlavor={includedTarget.requiresSauce} flavors={sauces}
           options={[...menuItems.filter((recipe) => recipe.id !== includedTarget.id).map((recipe) => ({ categoryKey: recipe.includedCategoryKey, kind: recipe.includedKind, id: recipe.id, name: recipe.name, stock: Math.floor(Math.max(0, recipe.stock - cart.filter((entry) => (entry.lineId ?? entry.recipe.id) !== includedEditingId).reduce((sum, entry) => sum + entry.quantity * ((entry.recipe.id === recipe.id ? 1 : 0) + (entry.includedSelections || []).filter((choice) => choice.product_id === recipe.id).reduce((count, choice) => count + choice.qty, 0)), 0)) / (cart.find((entry) => (entry.lineId ?? entry.recipe.id) === includedEditingId)?.quantity || 1)), available: recipe.available })), ...sauces.map((sauce) => ({ ...sauce, stock: 999, available: true }))]}
