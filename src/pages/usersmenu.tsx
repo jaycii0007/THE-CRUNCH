@@ -1592,9 +1592,18 @@ interface DeliveryQuote {
   subtotal: number; discount: number; tax: number; serviceCharge: number;
 }
 function useTestingPaymentConfirmation() {
+  const [simulated, setSimulated] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.get<{ simulated: boolean }>("/paymongo/mode")
+      .then(mode => { if (active) setSimulated(mode.simulated); })
+      .catch(() => { /* Hide the notice unless testing mode is confirmed. */ });
+    return () => { active = false; };
+  }, []);
   const [resolveConfirmation, setResolveConfirmation] = useState<((accepted: boolean) => void) | null>(null);
   const confirm = async () => {
     const mode = await api.get<{ simulated: boolean }>("/paymongo/mode");
+    setSimulated(mode.simulated);
     if (!mode.simulated) return true;
     return new Promise<boolean>(resolve => setResolveConfirmation(() => resolve));
   };
@@ -1610,7 +1619,8 @@ function useTestingPaymentConfirmation() {
       <Button variant="primary" onClick={() => finish(true)}>Continue</Button>
     </div>
   </Modal> : null;
-  return { confirm, modal };
+  const notice = simulated ? <p style={{ color: C.success, fontSize: 12.5, lineHeight: 1.6, margin: "0 0 12px" }}>PayMongo disabled — permit currently required.</p> : null;
+  return { confirm, modal, notice };
 }
 function DeliveryPayment({ order, onRefresh }: { order: CustomerOrder; onRefresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
@@ -1640,6 +1650,7 @@ function DeliveryPayment({ order, onRefresh }: { order: CustomerOrder; onRefresh
     {quote.fee == null ? <p>We are checking your delivery fee with your selected courier. We will show your quotation here when it is ready. No payment is due yet.</p> : <>
       <p>Review your payment summary before continuing.</p>
       <p>Quote valid until {quote.expiresAt ? formatInSettingsTimezone(quote.expiresAt, undefined, DATE_FORMAT) : 'Not provided'}</p>
+      {testingPayment.notice}
       <Button onClick={pay} disabled={busy}>{busy ? 'Checking...' : testingSession ? 'Check Payment' : quote.locked ? 'Continue / Check Payment' : 'Review Total & Pay'}</Button>
     </>}
     {error && <p role="alert">{error}</p>}
@@ -2044,6 +2055,7 @@ function CartDrawer({
   onPlaceOrder,
   paymentSession,
   paymentMessage,
+  paymentTestingNotice,
   isSubmitting,
   selectedPaymentMethod,
   onPaymentMethodChange,
@@ -2066,6 +2078,7 @@ function CartDrawer({
   onPlaceOrder: () => void;
   paymentSession: PaymentSessionState | null;
   paymentMessage: string | null;
+  paymentTestingNotice: ReactNode;
   isSubmitting: boolean;
   selectedPaymentMethod: PaymentMethodType;
   onPaymentMethodChange: (m: PaymentMethodType) => void;
@@ -2146,6 +2159,7 @@ function CartDrawer({
             isCash ? C.danger : paymentSession?.paid ? C.success : C.muted,
             paymentMessage,
           )}
+        {!isCash && paymentTestingNotice}
         {!storeOpen && note(C.danger, STORE_CLOSED_MESSAGE)}
         {!isCash && paymentSession?.checkoutUrl && !paymentSession.paid && (
           <div style={{ marginBottom: 10 }}>
@@ -3710,6 +3724,7 @@ export default function Delicacy() {
               onSendPayment={handleSendPayment}
               onVerifyPayment={handleVerifyPayment}
               onPlaceOrder={handlePlaceOrder}
+              paymentTestingNotice={testingPayment.notice}
               paymentSession={paymentSession}
               paymentMessage={paymentMessage}
               isSubmitting={isSubmitting}
